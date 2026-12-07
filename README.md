@@ -1,6 +1,6 @@
 # ANGKANET Rumus — Alat Analisis Rumus Harian (Lokal)
 
-Alat analisis untuk **Rumus Harian** di [angkanet38.com/rumus-lengkap](https://angkanet38.com/rumus-lengkap/).
+Alat analisis untuk **Rumus Harian**
 Semua perhitungan dilakukan dari data pengeluaran (result) yang sudah
 diambil — tidak perlu membuka browser berulang kali.
 

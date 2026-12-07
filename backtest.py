@@ -23,8 +23,8 @@ Pemakaian:
 import argparse
 import sys
 from collections import Counter
-from engine import (fetch_results, evaluate, terms_from_keys, quantities,
-                    normalize_target)
+from engine import (fetch_results, read_results_file, evaluate,
+                    terms_from_keys, quantities, normalize_target)
 from lemah import VARIANTS, VARIANT_LABELS
 
 
@@ -93,9 +93,12 @@ def main():
     ap.add_argument("--baris", type=int, default=15)
     ap.add_argument("--patah", type=int, default=0)
     ap.add_argument("--key1", default="A1")
+    ap.add_argument("--file", default="",
+                    help="pakai result dari file ini (satu angka 4 digit per baris), bukan dari API")
     args = ap.parse_args()
 
-    results = fetch_results(args.market, limit=args.limit)
+    results = (read_results_file(args.file) if args.file
+               else fetch_results(args.market, limit=args.limit))
     print("data: %d result (%s..%s), backtest %d draw"
           % (len(results), results[0], results[-1], len(results) - args.baris - 1),
           file=sys.stderr)

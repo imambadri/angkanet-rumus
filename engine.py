@@ -124,6 +124,23 @@ def fetch_results(market, limit=40):
     return [r["res"] for r in data["rows"]]
 
 
+def read_results_file(path):
+    """Baca result dari file teks: satu angka 4 digit per baris.
+    Baris yang mengandung angka 4 digit diambil angkanya (jadi boleh
+    ada tanggal/teks lain di baris yang sama); baris tanpa angka
+    4 digit dilewati. Urutan file = tertua -> terbaru."""
+    import re
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.search(r"(\d{4})", line)
+            if m:
+                out.append(m.group(1))
+    if not out:
+        raise ValueError("tidak ada result 4 digit di " + path)
+    return out
+
+
 def min_cover_single(hit_col, patah, maxcols):
     """Set Cover untuk varian 1 flag: tiap baris ditutupi tepat 1 kolom.
     hit_col[i] = kolom yang menutupi baris i. Buang kolom dengan hit
@@ -264,10 +281,13 @@ def main():
     ap.add_argument("--sweep1", default="", help="sweep key tunggal varian ini")
     ap.add_argument("--sweep2", default="", help="sweep kombinasi 2 key varian ini")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--file", default="",
+                    help="pakai result dari file ini (satu angka 4 digit per baris), bukan dari API")
     args = ap.parse_args()
 
     market = MARKETS.get(args.market.lower(), args.market.lower())
-    results = fetch_results(market, limit=40)
+    results = (read_results_file(args.file) if args.file
+               else fetch_results(market, limit=40))
     print("data: %d result, window %s..%s" % (len(results), results[-16], results[-1]),
           file=sys.stderr)
 

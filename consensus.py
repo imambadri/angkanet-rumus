@@ -19,7 +19,8 @@ import argparse
 import sys
 from collections import Counter, defaultdict
 
-from engine import fetch_results, evaluate, terms_from_keys, quantities
+from engine import (fetch_results, read_results_file, evaluate,
+                    terms_from_keys, quantities)
 
 FORMULAS_POSISI = ["A1", "A2", "A3", "C1", "K1", "E1",
                    "J1", "J2", "Js1", "Jt1", "Jd1", "J4D1"]
@@ -37,9 +38,12 @@ def main():
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--baris", type=int, default=15)
     ap.add_argument("--patah", type=int, default=0)
+    ap.add_argument("--file", default="",
+                    help="pakai result dari file ini (satu angka 4 digit per baris), bukan dari API")
     args = ap.parse_args()
 
-    results = fetch_results(args.market, limit=args.limit)
+    results = (read_results_file(args.file) if args.file
+               else fetch_results(args.market, limit=args.limit))
     n = len(results)
     first = args.baris + 1 + 8
     print("data: %d result (%s..%s), backtest %d draw"

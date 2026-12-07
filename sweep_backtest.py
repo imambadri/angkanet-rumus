@@ -25,8 +25,8 @@ import sys
 import time
 from collections import Counter
 
-from engine import (fetch_results, quantities, droot, apply_mistik,
-                    MISTIK_KEYS, BASES, min_cover_single)
+from engine import (fetch_results, read_results_file, quantities, droot,
+                    apply_mistik, MISTIK_KEYS, BASES, min_cover_single)
 
 
 def starts_for_formula(all_q, terms, ops, sf):
@@ -86,9 +86,12 @@ def main():
     ap.add_argument("--baris", type=int, default=15)
     ap.add_argument("--patah", type=int, default=0)
     ap.add_argument("--train-n", type=int, default=120)
+    ap.add_argument("--file", default="",
+                    help="pakai result dari file ini (satu angka 4 digit per baris), bukan dari API")
     args = ap.parse_args()
 
-    results = fetch_results(args.market, limit=args.limit)
+    results = (read_results_file(args.file) if args.file
+               else fetch_results(args.market, limit=args.limit))
     all_q = [quantities(r) for r in results]
     n = len(results)
     # draw pertama yang bisa di-backtest (butuh 16 baris + lag s/d 9)

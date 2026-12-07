@@ -218,6 +218,61 @@ def check(market, variant, key1="A1", key2="", key3="",
     }
 
 
+def check_local(results, market, variant, key1="A1", key2="", key3="",
+                op1="+", op2="+", sf="", baris=15, patah=0):
+    """Seperti check(), tapi dari daftar result lokal (bukan API).
+    Dipakai saat user memberi data result sendiri lewat --file.
+    (Import engine dilakukan di dalam fungsi supaya tidak circular
+    import, karena engine.py mengimpor dari lemah.py.)"""
+    from engine import evaluate, terms_from_keys
+    fcol = normalize_target(VARIANTS.get(variant, variant))
+    keys = [k for k in (key1, key2, key3) if k]
+    ops = [op1, op2][:max(0, len(keys) - 1)]
+    terms, o = terms_from_keys(keys, ops)
+    r = evaluate(results, market, fcol, terms, o, sf or "", baris, patah)
+    is_shio = fcol in ("s", "sd", "st")
+    max_cols = 12 if is_shio else 10
+    active = r["active"]
+    return {
+        "pasaran": MARKET_NAMES.get(market, market),
+        "market": market,
+        "varian": VARIANT_LABELS.get(fcol, fcol),
+        "fCol": fcol,
+        "rumus": (key1 or "-") + ((" " + op1 + " " + key2) if key2 else "")
+                 + ((" " + op2 + " " + key3) if key3 else "")
+                 + ((" ." + sf) if sf else ""),
+        "baris": len(r["window"]),
+        "result_tertua": r["window"][0],
+        "result_terbaru": r["window"][-1],
+        "patah": patah,
+        "kolom_aktif": "".join(chr(65 + i) for i in active),
+        "kolom_pink": "".join(chr(65 + i) for i in range(max_cols)
+                              if i not in set(active)),
+        "ai_label": r["ai_label"],
+        "ai": r["ai"],
+        "lemah": r["lemah"],
+        "kode_wla": r["kode"],
+    }
+
+
+def sweep_local(results, market, variant, baris=15, patah=0,
+                include_mistik=False):
+    """Seperti sweep(), tapi dari daftar result lokal."""
+    bases = ["A", "C", "K", "E", "J", "Js", "J4D", "J3D", "Jt", "Jd"]
+    keys = ["%s%d" % (b, lag) for b in bases for lag in range(1, 10)]
+    if include_mistik:
+        keys += ["A1" + m for m in MISTIK_KEYS]
+    out = []
+    for key in keys:
+        r = check_local(results, market, variant, key, "", "", "+", "+",
+                        "", baris, patah)
+        out.append({"key": key, "lemah_n": len(r["lemah"]),
+                    "lemah": r["lemah"], "ai_n": len(r["ai"]),
+                    "kode": r["kode_wla"]})
+    out.sort(key=lambda x: (-x["lemah_n"], x["key"]))
+    return out
+
+
 def droot(n):
     n = abs(int(n))
     while n > 9:
@@ -290,15 +345,29 @@ def main():
     ap.add_argument("--sisa-4d", action="store_true",
                     help="hitung sisa kombinasi 4D dari lemah A1 (semua varian)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--file", default="",
+                    help="pakai result dari file ini (satu angka 4 digit per baris), bukan dari API")
     args = ap.parse_args()
 
     market = MARKETS.get(args.market.lower(), args.market.lower())
+    results_file = None
+    if args.file:
+        from engine import read_results_file
+        results_file = read_results_file(args.file)
+
+    def cek(v):
+        if results_file is not None:
+            return check_local(results_file, market, v, args.key1,
+                               args.key2, args.key3, args.op1, args.op2,
+                               args.sf, args.baris, args.patah)
+        return check(market, v, args.key1, args.key2, args.key3,
+                     args.op1, args.op2, args.sf, args.baris,
+                     args.patah, args.day)
+
     if args.sisa_4d:
         res = {}
         for v in ["a", "c", "k", "e", "j", "jt", "jd"]:
-            res[v] = check(market, v, args.key1, args.key2, args.key3,
-                           args.op1, args.op2, args.sf, args.baris,
-                           args.patah, args.day)
+            res[v] = cek(v)
         sisa_pos, rincian = hitung_sisa_4d(
             set(map(int, res["a"]["lemah"])), set(map(int, res["c"]["lemah"])),
             set(map(int, res["k"]["lemah"])), set(map(int, res["e"]["lemah"])))
@@ -320,7 +389,11 @@ def main():
         print("                 -> %d setelah ditambah lemah jumlah (2d/tengah/depan)" % sisa_all)
         return
     if args.sweep:
-        rows = sweep(market, args.sweep, args.baris, args.patah, args.sweep_mistik)
+        if results_file is not None:
+            rows = sweep_local(results_file, market, args.sweep, args.baris,
+                               args.patah, args.sweep_mistik)
+        else:
+            rows = sweep(market, args.sweep, args.baris, args.patah, args.sweep_mistik)
         if args.json:
             print(json.dumps(rows, indent=2, ensure_ascii=False))
             return
@@ -338,9 +411,7 @@ def main():
     results = []
     for v in variants:
         try:
-            results.append(check(market, v, args.key1, args.key2, args.key3,
-                                 args.op1, args.op2, args.sf, args.baris,
-                                 args.patah, args.day))
+            results.append(cek(v))
         except Exception as e:
             print("Gagal varian %s: %s" % (v, e), file=sys.stderr)
     if args.json:

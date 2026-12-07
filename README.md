@@ -80,7 +80,36 @@ python3 sweep_backtest.py --market mce --limit 200
 python3 consensus.py --market mce --limit 200
 ```
 
-## Hasil pengujian (Macau 00, 177 draw, A1/Baris 15/Patah 0)
+## Memasukkan result sendiri (--file)
+
+Secara default semua skrip mengambil result terbaru langsung dari API
+ANGKANET, jadi tidak perlu input apa pun. Kalau kamu punya data result
+sendiri (mis. 100–150 result yang kamu kumpulkan), simpan dalam file
+teks — satu angka 4 digit per baris, urutan tertua → terbaru — lalu
+tambahkan `--file namafile.txt` ke perintah apa pun:
+
+```bash
+# buat file result (satu angka per baris) — di Termux pakai nano:
+nano resultsaya.txt
+
+# cek lemah dari file sendiri (bukan dari API)
+python3 lemah.py --file resultsaya.txt
+python3 lemah.py --file resultsaya.txt --all
+python3 lemah.py --file resultsaya.txt --sisa-4d
+
+# sweep / backtest / konsensus dari file sendiri
+python3 engine.py --file resultsaya.txt --sweep1 shio
+python3 sweep_backtest.py --file resultsaya.txt
+python3 consensus.py --file resultsaya.txt
+python3 backtest.py --file resultsaya.txt
+```
+
+Contoh file: `data/contoh-mce-200.txt` (200 result Toto Macau 00).
+Minimal 24 result untuk Baris 15 (16 baris window + lag s/d 9);
+untuk backtest yang bermakna, pakai 100 result atau lebih.
+
+Di web (tanpa terminal), mesin "Mesin Rumus ANGKANET" punya form
+tempel result — cara yang sama, tanpa file.
 
 * Shio lemah hit 22,7% vs peluang acak 25,9% — tidak ada keunggulan.
 * Sweep 17.280 rumus: terbaik di train (E3+E5, ratio 0,59) jadi 0,98 di
